@@ -1,15 +1,15 @@
 package com.pl.The.Premier.Zone.player;
 
+
 import jakarta.transaction.Transactional;
-import org.hibernate.engine.spi.CollectionEntry;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
-@Component
+
+@Service
 public class PlayerService {
     private final PlayerRepository playerRepository;
 
@@ -22,60 +22,63 @@ public class PlayerService {
         return playerRepository.findAll();
     }
 
-    public List<Player> getPlayersFromTeam(String teamName){
-        return playerRepository.findAll().stream()
-                .filter(player -> teamName.equals(player.getTeam()))
-                .collect(Collectors.toList());
+    // --- Efficient Search Methods ---
+
+    public List<Player> getPlayerByTeamName(String teamName){
+        //Uses the new repository method
+        return playerRepository.findByTeamIgnoreCase(teamName);
     }
 
-    public List<Player> getPlayersByName(String searchText) {
-        return playerRepository.findAll().stream()
-                .filter(player -> player.getName().toLowerCase().contains(searchText.toLowerCase()))
-                .collect(Collectors.toList());
+    public List<Player> getPlayerByName(String searchText) {
+        //Uses the new repository method
+        return playerRepository.findByNameContainingIgnoreCase(searchText);
     }
 
-    public List<Player> getPlayersByPosition(String position) {
-        return playerRepository.findAll().stream()
-                .filter(player -> player.getPosition().toLowerCase().contains(position.toLowerCase()))
-                .collect(Collectors.toList());
+    public List<Player> getPlayerByPosition(String searchText){
+        //Uses the new repository method
+        return playerRepository.findByPositionContainingIgnoreCase(searchText);
     }
 
-    public List<Player> getPlayersByNation(String nation) {
-        return playerRepository.findAll().stream()
-                .filter(player -> player.getNation().toLowerCase().contains(nation.toLowerCase()))
-                .collect(Collectors.toList());
+    public List<Player> getPlayerByNation(String searchText) {
+        //Uses the new repository method
+        return playerRepository.findByNationContainingIgnoreCase(searchText);
     }
 
     public List<Player> getPlayerByTeamAndPosition(String team, String position) {
-        return playerRepository.findAll().stream()
-                .filter(player -> team.equals(player.getTeam()) && position.equals(player.getPosition()))
-                .collect(Collectors.toList());
+        //Uses the new repository method
+        return playerRepository.findByTeamAndPosition(team, position);
     }
 
-    public Player addPlayer(Player player) {
+    // --- CRUD Operations ---
+
+    public Player addPlayer(Player player){
         playerRepository.save(player);
         return player;
     }
 
-    public Player updatePlayer(Player updatedPlayer) {
-        Optional<Player> existingPlayer = playerRepository.findByName(updatedPlayer.getName());
+    public Player updatePlayer(Player updatePlayer) {
+        Optional<Player> existingPlayer = playerRepository.findByName(updatePlayer.getName());
 
-        if (existingPlayer.isPresent()) {
+        if (existingPlayer.isPresent()){
             Player playerToUpdate = existingPlayer.get();
-            playerToUpdate.setName(updatedPlayer.getName());
-            playerToUpdate.setTeam(updatedPlayer.getTeam());
-            playerToUpdate.setPosition(updatedPlayer.getPosition());
-            playerToUpdate.setNation(updatedPlayer.getNation());
+
+            //note: you should update all fields, not just name, team, position, nation.
+            playerToUpdate.setName(updatePlayer.getName());
+            playerToUpdate.setTeam(updatePlayer.getTeam());
+            playerToUpdate.setPosition(updatePlayer.getPosition());
+            playerToUpdate.setNation(updatePlayer.getNation());
+            // Add updates for other fields (age, goals, etc.) here...
 
             playerRepository.save(playerToUpdate);
             return playerToUpdate;
         }
+
         return null;
     }
 
-
     @Transactional
-    public void deleteByName( String playerName){
+    public void deleteByName(String playerName){
         playerRepository.deleteByName(playerName);
     }
+
 }
